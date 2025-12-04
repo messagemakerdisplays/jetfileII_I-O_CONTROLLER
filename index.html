@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JetFile II IO Packet Tool</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel-bg: #05070B;
+      --panel-border: #101520;
+      --accent: #00E5FF;
+      --accent-soft: #00B8D4;
+      --accent-glow: rgba(0, 229, 255, 0.6);
+      --text-main: #E6F7FF;
+      --text-muted: #7F9FB5;
+      --danger: #FF5252;
+      --mono-bg: #050913;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #06192b 0, #000000 60%);
+      color: var(--text-main);
+    }
+
+    h1, h2, h3, legend {
+      color: var(--accent);
+      letter-spacing: 0.03em;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    h1 span.logo-icon {
+      font-size: 1.4rem;
+      color: var(--accent);
+      filter: drop-shadow(0 0 8px var(--accent-glow));
+    }
+
+    p.subtitle {
+      margin-top: 0;
+      margin-bottom: 1.2rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    fieldset {
+      border: 1px solid var(--panel-border);
+      background: linear-gradient(145deg, rgba(0,0,0,0.9), rgba(3,16,28,0.9));
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      padding: 0.7rem 1rem 0.9rem;
+      box-shadow: 0 0 18px rgba(0,0,0,0.6);
+    }
+
+    legend {
+      padding: 0 0.5rem;
+      font-size: 0.95rem;
+    }
+
+    label {
+      margin-right: 0.8em;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      background: #02040A;
+      border: 1px solid #182030;
+      color: var(--text-main);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      min-width: 48px;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 6px var(--accent-glow);
+    }
+
+    .outputs label {
+      display: inline-block;
+      width: 90px;
+      margin-bottom: 4px;
+    }
+
+    .mono {
+      font-family: "Consolas", "Fira Code", "Courier New", monospace;
+      background: radial-gradient(circle at top left, #07101F, #020309);
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid #182030;
+      color: #D7F7FF;
+      font-size: 0.85rem;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+      position: relative;
+    }
+
+    .small-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      font-family: "Consolas", "Fira Code", "Courier New", monospace;
+      background: var(--mono-bg);
+      border-radius: 6px;
+      border: 1px solid #182030;
+      color: var(--text-main);
+      padding: 6px 8px;
+      resize: vertical;
+      font-size: 0.85rem;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    button {
+      margin: 4px 4px 4px 0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-soft);
+      background: radial-gradient(circle at 30% 0, rgba(0,229,255,0.3), #020711);
+      color: var(--accent);
+      font-weight: 500;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: radial-gradient(circle at 30% 0, rgba(0,229,255,0.5), #04101E);
+      box-shadow: 0 0 12px var(--accent-glow);
+      border-color: var(--accent);
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 0 4px var(--accent-glow);
+    }
+
+    button .btn-icon {
+      font-size: 1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      border-radius: 999px;
+      border-color: #197C8A;
+      background: rgba(0,0,0,0.75);
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      background: rgba(0,0,0,0.9);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.3rem;
+    }
+
+    .section-header h3 {
+      margin: 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .section-header h3 .emoji {
+      font-size: 1.1rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #1c3241;
+      color: var(--text-muted);
+      background: rgba(3, 15, 24, 0.9);
+    }
+
+    .pill code {
+      font-size: 0.75rem;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      align-items: start;
+    }
+
+    .badge-ok {
+      color: #6DFF7A;
+    }
+
+    .badge-err {
+      color: var(--danger);
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid #141A24;
+      margin: 10px 0 14px;
+    }
+
+  </style>
+</head>
+<body>
+  <h1><span class="logo-icon">⚡</span>JetFile II – IO Packet Workbench</h1>
+  <p class="subtitle">
+    Dark-mode tool to build <code>0x041C</code> IO control frames, status read <code>0x041D</code>, and decode responses.
+    Uses checksum + addressing based on your working examples.
+  </p>
+
+  <!-- Address / Serial config -->
+  <fieldset>
+    <legend>🎯 Address &amp; Packet Settings</legend>
+    <label>Group (GG, hex):
+      <input type="text" id="gg" value="01" size="3">
+    </label>
+    <label>Unit (UU, hex):
+      <input type="text" id="uu" value="01" size="3">
+    </label>
+    <label>Serial (decimal):
+      <input type="number" id="serial" value="1" min="0" max="65535" style="width:80px;">
+    </label>
+    <div class="small-note">
+      Source and Destination are both set to GG/UU, like your working packets. SYN is fixed to <code>55 A7</code> (checksum mode).
+    </div>
+  </fieldset>
+
+  <!-- IO selection -->
+  <fieldset>
+    <legend>💡 Select Outputs (OUT1–OUT8) for 0x041C</legend>
+    <div class="outputs">
+      <label><input type="checkbox" class="outChk" data-bit="0"> OUT1</label>
+      <label><input type="checkbox" class="outChk" data-bit="1"> OUT2</label>
+      <label><input type="checkbox" class="outChk" data-bit="2"> OUT3</label>
+      <label><input type="checkbox" class="outChk" data-bit="3"> OUT4</label><br>
+      <label><input type="checkbox" class="outChk" data-bit="4"> OUT5</label>
+      <label><input type="checkbox" class="outChk" data-bit="5"> OUT6</label>
+      <label><input type="checkbox" class="outChk" data-bit="6"> OUT7</label>
+      <label><input type="checkbox" class="outChk" data-bit="7"> OUT8</label>
+    </div>
+    <button type="button" onclick="generateIoCommand()">
+      <span class="btn-icon">🧮</span>Generate IO Command
+    </button>
+  </fieldset>
+
+  <!-- Generated Commands -->
+  <fieldset>
+    <legend>📦 Generated Commands</legend>
+
+    <div class="section-header">
+      <h3><span class="emoji">🎛️</span> IO Command (0x041C – selected outputs)</h3>
+      <span class="pill">Main/Sub: <code>04 1C</code></span>
+    </div>
+    <div class="mono" id="ioCmdWrapper">
+      <button class="copy-btn" type="button" onclick="copyFrom('ioCmd')">📋 Copy</button>
+      <div id="ioCmd"></div>
+    </div>
+    <div class="small-note">
+      Arg layout: <code>[Lock] [Gen] [Cam] [IO mask] [4× reserved]</code> where IO mask bit0=OUT1, bit1=OUT2, … bit7=OUT8.
+    </div>
+
+    <hr>
+
+    <div class="two-col">
+      <div>
+        <div class="section-header">
+          <h3><span class="emoji">⛔</span> All Outputs OFF (0x041C, mask = 0x00)</h3>
+        </div>
+        <div class="mono" id="allOffCmdWrapper">
+          <button class="copy-btn" type="button" onclick="copyFrom('allOffCmd')">📋 Copy</button>
+          <div id="allOffCmd"></div>
+        </div>
+        <div class="small-note">
+          Use this to explicitly force all IO lines low, regardless of <code>OUT_IO_x_MS</code> settings.
+        </div>
+      </div>
+
+      <div>
+        <div class="section-header">
+          <h3><span class="emoji">📡</span> Status Read Command (0x041D)</h3>
+          <span class="pill">Main/Sub: <code>04 1D</code></span>
+        </div>
+        <div class="mono" id="statusCmdWrapper">
+          <button class="copy-btn" type="button" onclick="copyFrom('statusCmd')">📋 Copy</button>
+          <div id="statusCmd"></div>
+        </div>
+        <div class="small-note">
+          0x041D read: Main=0x04, Sub=0x1D, ArgLen=0x00 (no parameters). Response has ArgLen=0x02 and 8-byte Arg with current IO status.
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="section-header">
+      <h3><span class="emoji">✅</span> Expected ACK Template (0x041C)</h3>
+    </div>
+    <div class="mono" id="expectedAckWrapper">
+      <button class="copy-btn" type="button" onclick="copyFrom('expectedAck')">📋 Copy</button>
+      <div id="expectedAck"></div>
+    </div>
+    <div class="small-note">
+      Actual ACK will include a valid checksum and status code. <span class="badge-ok">0x0090</span> usually means success.
+    </div>
+  </fieldset>
+
+  <!-- Response Decode -->
+  <fieldset>
+    <legend>🔍 Decode Response (0x041C ACK or 0x041D Status)</legend>
+    <label for="respInput">Paste response hex here (e.g. <code>55 A8 B8 00 02 00 01 01 ...</code>):</label>
+    <textarea id="respInput" placeholder="55 A8 B8 00 02 00 01 01 01 01 01 00 04 1C 00 01 00 90"></textarea>
+    <button type="button" onclick="decodeResponse()">
+      <span class="btn-icon">🧷</span>Decode Response
+    </button>
+    <pre id="respDecoded" class="mono" style="margin-top:6px; min-height:70px;"></pre>
+    <div class="small-note">
+      For <code>0x041D</code> responses, this decodes <strong>Lock / Generator / Camera / IO bits</strong>.<br>
+      For <code>0x041C</code> ACK, it shows the <strong>status code</strong> (e.g. <span class="badge-ok">0x0090</span>).
+    </div>
+  </fieldset>
+
+  <script>
+    function parseHexByte(str) {
+      str = str.trim();
+      if (!str) return 0;
+      return parseInt(str, 16) & 0xFF;
+    }
+
+    function toHex(byte) {
+      return byte.toString(16).toUpperCase().padStart(2, '0');
+    }
+
+    function bytesToHexString(bytes) {
+      return bytes.map(toHex).join(' ');
+    }
+
+    function buildChecksum(bytes) {
+      // Sum from index 4 (DataLen) to end, as per working examples
+      let sum = 0;
+      for (let i = 4; i < bytes.length; i++) {
+        sum = (sum + (bytes[i] & 0xFF)) & 0xFFFF;
+      }
+      const lo = sum & 0xFF;
+      const hi = (sum >> 8) & 0xFF;
+      bytes[2] = lo;
+      bytes[3] = hi;
+    }
+
+    function getGGUU() {
+      const ggStr = document.getElementById('gg').value || '00';
+      const uuStr = document.getElementById('uu').value || '00';
+      return {
+        gg: parseInt(ggStr, 16) & 0xFF,
+        uu: parseInt(uuStr, 16) & 0xFF
+      };
+    }
+
+    function getSerial() {
+      const s = parseInt(document.getElementById('serial').value, 10);
+      if (isNaN(s)) return 1;
+      return Math.max(0, Math.min(65535, s));
+    }
+
+    function buildIoPacket(ioMask) {
+      const addr = getGGUU();
+      const serial = getSerial();
+
+      const bytes = [];
+      bytes.push(0x55, 0xA7);    // SYN
+      bytes.push(0x00, 0x00);    // checksum placeholder
+      bytes.push(0x00, 0x00);    // DataLen (device is happy with 0, based on working example)
+
+      // Source
+      bytes.push(addr.gg, addr.uu);
+      // Destination
+      bytes.push(addr.gg, addr.uu);
+      // Packet serial (little-endian)
+      bytes.push(serial & 0xFF, (serial >> 8) & 0xFF);
+      // Main/Sub
+      bytes.push(0x04, 0x1C);    // IO control 0x041C
+      // ArgLen + Flag
+      bytes.push(0x02, 0x00);    // ArgLen=2 (8 bytes), Flag=0
+
+      // Arg block: [Lock] [Gen] [Cam] [IO mask] [4x reserved]
+      bytes.push(0x00, 0x00, 0x00, ioMask & 0xFF, 0x00, 0x00, 0x00, 0x00);
+
+      buildChecksum(bytes);
+      return bytes;
+    }
+
+    function buildStatusPacket() {
+      const addr = getGGUU();
+      const serial = getSerial();
+      const bytes = [];
+      bytes.push(0x55, 0xA7);    // SYN
+      bytes.push(0x00, 0x00);    // checksum placeholder
+      bytes.push(0x00, 0x00);    // DataLen
+      bytes.push(addr.gg, addr.uu); // Source
+      bytes.push(addr.gg, addr.uu); // Destination
+      bytes.push(serial & 0xFF, (serial >> 8) & 0xFF); // Serial
+      bytes.push(0x04, 0x1D);    // Main=0x04, Sub=0x1D (status read)
+      bytes.push(0x00, 0x00);    // ArgLen=0, Flag=0
+      buildChecksum(bytes);
+      return bytes;
+    }
+
+    function generateIoCommand() {
+      const chkBoxes = document.querySelectorAll('.outChk');
+      let mask = 0;
+      chkBoxes.forEach(cb => {
+        if (cb.checked) {
+          const bit = parseInt(cb.getAttribute('data-bit'), 10);
+          if (!isNaN(bit)) {
+            mask |= (1 << bit);
+          }
+        }
+      });
+
+      const ioPkt = buildIoPacket(mask);
+      document.getElementById('ioCmd').textContent = bytesToHexString(ioPkt);
+
+      // All OFF = mask 0
+      const allOffPkt = buildIoPacket(0x00);
+      document.getElementById('allOffCmd').textContent = bytesToHexString(allOffPkt);
+
+      // Status packet
+      const statusPkt = buildStatusPacket();
+      document.getElementById('statusCmd').textContent = bytesToHexString(statusPkt);
+
+      // Expected ACK template for IO (0x041C)
+      const addr = getGGUU();
+      const serial = getSerial();
+      const ackExample = [
+        0x55, 0xA8, // SYN for ACK
+        0x00, 0x00, // checksum placeholder (example)
+        0x02, 0x00, // example DataLen (not critical here)
+        addr.gg, addr.uu, // src
+        addr.gg, addr.uu, // dst
+        serial & 0xFF, (serial >> 8) & 0xFF, // serial
+        0x04, 0x1C, // main/sub
+        0x00,       // ArgLen
+        0x01,       // Flag / arglen field (implementation-specific)
+        0x00, 0x90  // status code 0x0090 = OK
+      ];
+      document.getElementById('expectedAck').textContent =
+        "(Example ACK template)\n" + bytesToHexString(ackExample) +
+        "\nStatus code typically 00 90 (0x0090) for success.";
+    }
+
+    function copyFrom(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = el.textContent.trim();
+      if (!text) return;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          // Optional: small visual hint – could be extended
+        }).catch(() => {
+          fallbackCopyText(text);
+        });
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(temp);
+    }
+
+    // Decode response (either 0x041C ACK or 0x041D status)
+    function decodeResponse() {
+      const raw = document.getElementById('respInput').value.trim();
+      if (!raw) {
+        document.getElementById('respDecoded').textContent = "No data.";
+        return;
+      }
+      const parts = raw.split(/[\s,]+/);
+      const bytes = [];
+      for (let p of parts) {
+        if (!p) continue;
+        const b = parseInt(p, 16);
+        if (isNaN(b)) continue;
+        bytes.push(b & 0xFF);
+      }
+      if (bytes.length < 16) {
+        document.getElementById('respDecoded').textContent = "Too few bytes to decode.";
+        return;
+      }
+
+      let out = "";
+      const syn = (bytes[0] << 8) | bytes[1];
+      const cs = (bytes[2]) | (bytes[3] << 8);
+      const dataLen = (bytes[4]) | (bytes[5] << 8);
+      const src = toHex(bytes[6]) + toHex(bytes[7]);
+      const dst = toHex(bytes[8]) + toHex(bytes[9]);
+      const serial = bytes[10] | (bytes[11] << 8);
+      const main = bytes[12];
+      const sub = bytes[13];
+      const argLen = bytes[14];
+      const flag = bytes[15];
+
+      out += "SYN:      0x" + syn.toString(16).toUpperCase().padStart(4, '0') + "\n";
+      out += "Checksum: 0x" + cs.toString(16).toUpperCase().padStart(4, '0') + "\n";
+      out += "DataLen:  0x" + dataLen.toString(16).toUpperCase().padStart(4, '0') + "\n";
+      out += "Source:   0x" + src + " (GG UU)\n";
+      out += "Dest:     0x" + dst + " (GG UU)\n";
+      out += "Serial:   " + serial + "\n";
+      out += "Main:     0x" + toHex(main) + "\n";
+      out += "Sub:      0x" + toHex(sub) + "\n";
+      out += "ArgLen:   0x" + toHex(argLen) + "\n";
+      out += "Flag:     0x" + toHex(flag) + "\n\n";
+
+      if (main === 0x04 && sub === 0x1D && argLen === 0x02 && bytes.length >= 24) {
+        // Status read response (0x041D) with 8-byte Arg
+        const argStart = 16;
+        const lock = bytes[argStart + 0];
+        const gen  = bytes[argStart + 1];
+        const cam  = bytes[argStart + 2];
+        const io   = bytes[argStart + 3];
+
+        out += "Decoded as 0x041D Status Response:\n";
+        out += "  Lock:      " + (lock ? "Unlocked (1)" : "Locked (0)") + "\n";
+        out += "  Generator: " + (gen ? "On (1)" : "Off (0)") + "\n";
+        out += "  Camera:    " + (cam ? "On (1)" : "Off (0)") + "\n";
+        out += "  IO mask:   0x" + toHex(io) + "  [";
+
+        let states = [];
+        for (let i = 0; i < 8; i++) {
+          if (io & (1 << i)) {
+            states.push("OUT" + (i + 1) + "=ON");
+          }
+        }
+        out += states.join(", ") + "]\n";
+
+      } else if (main === 0x04 && sub === 0x1C && argLen === 0x00 && bytes.length >= 18) {
+        // Likely 0x041C ACK; status code is usually last two bytes
+        const statusLo = bytes[bytes.length - 2];
+        const statusHi = bytes[bytes.length - 1];
+        const status = statusLo | (statusHi << 8);
+        out += "Decoded as 0x041C IO Control ACK:\n";
+        out += "  Status code: 0x" + status.toString(16).toUpperCase().padStart(4, '0') + "\n";
+        if (status === 0x0090) {
+          out += "  Meaning: OK / Success (0x9000).\n";
+        } else {
+          out += "  Meaning: Non-standard or error code.\n";
+        }
+      } else {
+        out += "Command type not recognised as 0x041C ACK or 0x041D status.\n";
+      }
+
+      document.getElementById('respDecoded').textContent = out;
+    }
+
+    // Initialise defaults on load
+    generateIoCommand();
+  </script>
+</body>
+</html>
